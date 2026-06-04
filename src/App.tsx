@@ -72,23 +72,33 @@ export default function App() {
           ...newEntries,
         ])
 
-        // Identify cards sequentially with a 1.5s gap to avoid rate limits
-        ;(async () => {
-          for (let i = 0; i < newEntries.length; i++) {
-            const entry = newEntries[i]
-            if (i > 0) await new Promise(r => setTimeout(r, 3000))
-            try {
-              const { match, aiNumber, error } = await identifyCard(entry.result!.blob)
-              setCards(prev => prev.map(c =>
-                c.id === entry.id ? { ...c, identifying: false, cardMatch: match, aiNumber, identifyError: error } : c
-              ))
-            } catch (e: unknown) {
-              setCards(prev => prev.map(c =>
-                c.id === entry.id ? { ...c, identifying: false, cardMatch: null, identifyError: e instanceof Error ? e.message : 'Unknown error' } : c
-              ))
+        // Skip identification for back scans — no card number on the back
+        const isBack = /back/i.test(placeholder.file.name)
+        if (isBack) {
+          newEntries.forEach(entry => {
+            setCards(prev => prev.map(c =>
+              c.id === entry.id ? { ...c, identifying: false } : c
+            ))
+          })
+        } else {
+          // Identify fronts sequentially with a 3s gap to avoid rate limits
+          ;(async () => {
+            for (let i = 0; i < newEntries.length; i++) {
+              const entry = newEntries[i]
+              if (i > 0) await new Promise(r => setTimeout(r, 3000))
+              try {
+                const { match, aiNumber, error } = await identifyCard(entry.result!.blob)
+                setCards(prev => prev.map(c =>
+                  c.id === entry.id ? { ...c, identifying: false, cardMatch: match, aiNumber, identifyError: error } : c
+                ))
+              } catch (e: unknown) {
+                setCards(prev => prev.map(c =>
+                  c.id === entry.id ? { ...c, identifying: false, cardMatch: null, identifyError: e instanceof Error ? e.message : 'Unknown error' } : c
+                ))
+              }
             }
-          }
-        })()
+          })()
+        }
       } catch (err) {
         setCards(prev => prev.map(c =>
           c.id === placeholder.id

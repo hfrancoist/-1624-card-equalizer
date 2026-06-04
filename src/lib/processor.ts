@@ -14,7 +14,7 @@ export const OUTPUT_H = TARGET_H + BORDER_TOP  + BORDER_BOTTOM  // 1310
 const QUALITY      = 0.88
 const WHITE_THRESH = 232  // above this in all channels = background
 const PAD          = 40   // extra px added during region detection
-const TIGHT_PAD    = 6    // px kept after findTightBounds (safety margin)
+const TIGHT_PAD    = 16   // px kept after findTightBounds (safety margin)
 
 // ── Public API ───────────────────────────────────────────────────────────────
 
@@ -150,7 +150,7 @@ async function processRegion(src: HTMLCanvasElement, region: Rect): Promise<Proc
   const cd  = card.getContext('2d')!.getImageData(0, 0, card.width, card.height)
   const ang = detectRotation(cd)
 
-  if (Math.abs(ang) > 0.15) {
+  if (Math.abs(ang) > 0.5) {
     card = rotateCanvas(card, ang)
   }
 
