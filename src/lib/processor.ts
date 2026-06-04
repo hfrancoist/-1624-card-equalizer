@@ -13,7 +13,8 @@ export const OUTPUT_H = TARGET_H + BORDER_TOP  + BORDER_BOTTOM  // 1310
 
 const QUALITY      = 0.88
 const WHITE_THRESH = 232  // above this in all channels = background
-const PAD          = 40   // extra px around each detected card
+const PAD          = 40   // extra px added during region detection
+const TIGHT_PAD    = 6    // px kept after findTightBounds (safety margin)
 
 // ── Public API ───────────────────────────────────────────────────────────────
 
@@ -151,10 +152,15 @@ async function processRegion(src: HTMLCanvasElement, region: Rect): Promise<Proc
 
   if (Math.abs(ang) > 0.15) {
     card = rotateCanvas(card, ang)
-    // Note: white corner triangles from rotation are handled by contain scaling
   }
 
-  // Compose output: white canvas + card always filling the full target area
+  // Normalize to actual card edges — removes excess PAD and rotation corners.
+  // Uses TIGHT_PAD so card borders are never cut.
+  const td    = card.getContext('2d')!.getImageData(0, 0, card.width, card.height)
+  const tight = findTightBounds(td, card.width, card.height)
+  if (tight) card = cropCanvas(card, tight)
+
+  // Compose output: white canvas + card filling the full target area
   const out  = document.createElement('canvas')
   out.width  = OUTPUT_W
   out.height = OUTPUT_H
@@ -163,13 +169,7 @@ async function processRegion(src: HTMLCanvasElement, region: Rect): Promise<Proc
   octx.fillRect(0, 0, OUTPUT_W, OUTPUT_H)
   octx.imageSmoothingEnabled = true
   octx.imageSmoothingQuality = 'high'
-  // Contain scaling: fit card within TARGET, preserving aspect ratio (never squish)
-  const scale = Math.min(TARGET_W / card.width, TARGET_H / card.height)
-  const dw = Math.round(card.width  * scale)
-  const dh = Math.round(card.height * scale)
-  const dx = BORDER_LEFT + Math.round((TARGET_W - dw) / 2)
-  const dy = BORDER_TOP  + Math.round((TARGET_H - dh) / 2)
-  octx.drawImage(card, dx, dy, dw, dh)
+  octx.drawImage(card, BORDER_LEFT, BORDER_TOP, TARGET_W, TARGET_H)
 
   const blob = await canvasToBlob(out, QUALITY)
   return { blob, width: OUTPUT_W, height: OUTPUT_H }
@@ -232,8 +232,8 @@ function findTightBounds(d: ImageData, width: number, height: number): Rect | nu
     }
   }
   if (maxX < minX) return null
-  const x = Math.max(0, minX - PAD), y = Math.max(0, minY - PAD)
-  return { x, y, w: Math.min(width, maxX + PAD) - x, h: Math.min(height, maxY + PAD) - y }
+  const x = Math.max(0, minX - TIGHT_PAD), y = Math.max(0, minY - TIGHT_PAD)
+  return { x, y, w: Math.min(width, maxX + TIGHT_PAD) - x, h: Math.min(height, maxY + TIGHT_PAD) - y }
 }
 
 function detectRotation(d: ImageData): number {
