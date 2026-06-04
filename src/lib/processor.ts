@@ -246,7 +246,7 @@ function detectRotation(d: ImageData): number {
   const pts: [number, number][] = []
   for (let xi = 0; xi < samples; xi++) {
     const col = xi * step
-    for (let row = 0; row < Math.min(120, height); row++) {
+    for (let row = 0; row < Math.round(height * 0.5); row++) {
       const i = (row * width + col) * 4
       if (data[i] < WHITE_THRESH || data[i+1] < WHITE_THRESH || data[i+2] < WHITE_THRESH) {
         pts.push([col, row]); break
