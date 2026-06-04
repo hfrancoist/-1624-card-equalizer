@@ -137,21 +137,37 @@ async function processRegion(src: HTMLCanvasElement, region: Rect): Promise<Proc
 
   if (Math.abs(ang) > 0.15) {
     card = rotateCanvas(card, ang)
-    // Re-crop after rotation to remove white corners introduced by rotation
-    const rd     = card.getContext('2d')!.getImageData(0, 0, card.width, card.height)
-    const tight  = findTightBounds(rd, card.width, card.height)
+    // Trim white margins introduced by rotation
+    const rd    = card.getContext('2d')!.getImageData(0, 0, card.width, card.height)
+    const tight = findTightBounds(rd, card.width, card.height)
     if (tight) card = cropCanvas(card, tight)
   }
 
-  // Compose output: white canvas + card at border offset
+  // Correct aspect ratio before drawing — if detected region is off-ratio, center-crop it
+  const detectedRatio = card.width / card.height
+  const targetRatio   = TARGET_W / TARGET_H
+  if (Math.abs(detectedRatio - targetRatio) > 0.02) {
+    let cropW = card.width
+    let cropH = card.height
+    if (detectedRatio > targetRatio) {
+      cropW = Math.round(card.height * targetRatio)  // too wide — trim sides
+    } else {
+      cropH = Math.round(card.width / targetRatio)   // too tall — trim top/bottom
+    }
+    const cx = Math.round((card.width  - cropW) / 2)
+    const cy = Math.round((card.height - cropH) / 2)
+    card = cropCanvas(card, { x: cx, y: cy, w: cropW, h: cropH })
+  }
+
+  // Compose output: white canvas + card always filling the full target area
   const out  = document.createElement('canvas')
   out.width  = OUTPUT_W
   out.height = OUTPUT_H
   const octx = out.getContext('2d')!
   octx.fillStyle = '#ffffff'
   octx.fillRect(0, 0, OUTPUT_W, OUTPUT_H)
-  octx.imageSmoothingEnabled  = true
-  octx.imageSmoothingQuality  = 'high'
+  octx.imageSmoothingEnabled = true
+  octx.imageSmoothingQuality = 'high'
   octx.drawImage(card, BORDER_LEFT, BORDER_TOP, TARGET_W, TARGET_H)
 
   const blob = await canvasToBlob(out, QUALITY)
