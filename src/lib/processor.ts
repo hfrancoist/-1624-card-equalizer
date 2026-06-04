@@ -13,7 +13,7 @@ export const OUTPUT_H = TARGET_H + BORDER_TOP  + BORDER_BOTTOM  // 1310
 
 const QUALITY      = 0.88
 const WHITE_THRESH = 232  // above this in all channels = background
-const PAD          = 12   // extra px around each detected card
+const PAD          = 40   // extra px around each detected card
 
 // ── Public API ───────────────────────────────────────────────────────────────
 
