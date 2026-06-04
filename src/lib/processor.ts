@@ -82,7 +82,7 @@ function detectCardRegions(d: ImageData, width: number, height: number): Rect[] 
     const bandH     = rb.end - rb.start
     const colMinPx  = Math.max(5, bandH * 0.015)
     const colMinLen = Math.max(20, width * 0.03)
-    const colBands  = findBands(colProf, width, colMinPx, colMinLen)
+    const colBands  = findBands(colProf, width, colMinPx, colMinLen, 25)
 
     for (const cb of colBands) {
       const x  = Math.max(0, cb.start - PAD)
@@ -111,18 +111,32 @@ function detectCardRegions(d: ImageData, width: number, height: number): Rect[] 
   return regions
 }
 
-function findBands(profile: Int32Array, len: number, minVal: number, minLen: number): Band[] {
+function findBands(profile: Int32Array, len: number, minVal: number, minLen: number, maxGap = 0): Band[] {
   const bands: Band[] = []
   let inBand = false
   let start = 0
+  let gapStart = -1
   for (let i = 0; i < len; i++) {
-    if (!inBand && profile[i] > minVal)  { inBand = true; start = i }
-    else if (inBand && profile[i] <= minVal) {
-      inBand = false
-      if (i - start >= minLen) bands.push({ start, end: i })
+    if (!inBand) {
+      if (profile[i] > minVal) { inBand = true; start = i; gapStart = -1 }
+    } else {
+      if (profile[i] > minVal) {
+        gapStart = -1  // content resumed — cancel gap
+      } else {
+        if (gapStart === -1) gapStart = i
+        if (i - gapStart >= maxGap) {
+          // gap too wide — close band at where gap started
+          inBand = false
+          if (gapStart - start >= minLen) bands.push({ start, end: gapStart })
+          gapStart = -1
+        }
+      }
     }
   }
-  if (inBand && len - start >= minLen) bands.push({ start, end: len })
+  if (inBand) {
+    const end = gapStart !== -1 ? gapStart : len
+    if (end - start >= minLen) bands.push({ start, end })
+  }
   return bands
 }
 
