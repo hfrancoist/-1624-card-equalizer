@@ -68,7 +68,7 @@ function detectCardRegions(d: ImageData, width: number, height: number): Rect[] 
 
   const rowMinPx  = Math.max(10, width * 0.015)
   const rowMinLen = Math.max(20, height * 0.03)
-  const rowBands  = findBands(rowProf, height, rowMinPx, rowMinLen)
+  const rowBands  = findBands(rowProf, height, rowMinPx, rowMinLen, 25)
 
   const regions: Rect[] = []
 
@@ -151,10 +151,7 @@ async function processRegion(src: HTMLCanvasElement, region: Rect): Promise<Proc
 
   if (Math.abs(ang) > 0.15) {
     card = rotateCanvas(card, ang)
-    // Trim white margins introduced by rotation
-    const rd    = card.getContext('2d')!.getImageData(0, 0, card.width, card.height)
-    const tight = findTightBounds(rd, card.width, card.height)
-    if (tight) card = cropCanvas(card, tight)
+    // Note: white corner triangles from rotation are handled by contain scaling
   }
 
   // Compose output: white canvas + card always filling the full target area
