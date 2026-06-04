@@ -166,7 +166,13 @@ async function processRegion(src: HTMLCanvasElement, region: Rect): Promise<Proc
   octx.fillRect(0, 0, OUTPUT_W, OUTPUT_H)
   octx.imageSmoothingEnabled = true
   octx.imageSmoothingQuality = 'high'
-  octx.drawImage(card, BORDER_LEFT, BORDER_TOP, TARGET_W, TARGET_H)
+  // Contain scaling: fit card within TARGET, preserving aspect ratio (never squish)
+  const scale = Math.min(TARGET_W / card.width, TARGET_H / card.height)
+  const dw = Math.round(card.width  * scale)
+  const dh = Math.round(card.height * scale)
+  const dx = BORDER_LEFT + Math.round((TARGET_W - dw) / 2)
+  const dy = BORDER_TOP  + Math.round((TARGET_H - dh) / 2)
+  octx.drawImage(card, dx, dy, dw, dh)
 
   const blob = await canvasToBlob(out, QUALITY)
   return { blob, width: OUTPUT_W, height: OUTPUT_H }
