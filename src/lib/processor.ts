@@ -143,22 +143,6 @@ async function processRegion(src: HTMLCanvasElement, region: Rect): Promise<Proc
     if (tight) card = cropCanvas(card, tight)
   }
 
-  // Correct aspect ratio before drawing — if detected region is off-ratio, center-crop it
-  const detectedRatio = card.width / card.height
-  const targetRatio   = TARGET_W / TARGET_H
-  if (Math.abs(detectedRatio - targetRatio) > 0.02) {
-    let cropW = card.width
-    let cropH = card.height
-    if (detectedRatio > targetRatio) {
-      cropW = Math.round(card.height * targetRatio)  // too wide — trim sides
-    } else {
-      cropH = Math.round(card.width / targetRatio)   // too tall — trim top/bottom
-    }
-    const cx = Math.round((card.width  - cropW) / 2)
-    const cy = Math.round((card.height - cropH) / 2)
-    card = cropCanvas(card, { x: cx, y: cy, w: cropW, h: cropH })
-  }
-
   // Compose output: white canvas + card always filling the full target area
   const out  = document.createElement('canvas')
   out.width  = OUTPUT_W
